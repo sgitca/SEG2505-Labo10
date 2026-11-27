@@ -1,0 +1,63 @@
+  Set up a simple CircleCI starter config for this repo. The goal is a first pipeline that passes, which I can build on later.
+    
+    1. Check that the `circleci` CLI is installed with `circleci version`, and that `circleci function list` works. If either check fails, stop and ask me to install or update the CLI (https://circleci.com/docs/local-cli). Continue when I confirm it is installed.
+    
+    2. Inspect the repo, skipping gitignored and generated files. For each project, find its language, runtime version, package manager (from lockfiles or build files) and real install, build, test and lint commands. Only count a folder as a separate project if existing CI or root scripts test it.
+    
+    3. Write .circleci/config.yml (version 2.1). For how functions work, see https://circleci.com/docs/functions/functions-intro/.
+    - Run `circleci function list` to see the published functions. For each project's language, and for any tool the jobs need (Docker, AWS CLI, GitHub CLI, browsers), use the matching function if there is one.
+    - Run `circleci function get <name>` to see its flags and commands, and read the function's README, linked from the Functions catalog (https://circleci.com/docs/functions/functions-catalog/), for all of its commands and what each caches. Only use what those list.
+    - One job per project on the `cimg/base:stable` Docker image: checkout, the setup function (pass the runtime version the repo uses, or point it at the repo's version file such as .nvmrc), the function's dependency install command if it has one, then build, test and lint.
+  - Use the repo's own build, test and lint commands. Skip any step the project doesn't have. If it has none, add a placeholder job and say so.
+  - Let the functions handle caching. Don't add restore_cache or save_cache steps for anything a function already caches.
+  - If no function covers a project's language, use a `cimg/<language>:<major.minor>` image for that job instead (cimg has no major-only tags like `cimg/node:24`), with the newest version the repo allows, or the version existing CI uses, and cache on the lockfile checksum, if there is a lockfile.
+  - Use functions or tools already in the image rather than apt-get.
+  - Leave out matrices, other operating systems and deploy steps for now.
+  - Don't add secrets. If tests need an env var or a database, add it and tell me.
+    
+    4. Run the tests with CircleCI Smarter Testing (https://circleci.com/docs/guides/test/smarter-testing-overview/). Skip any project without tests.
+  - Write `.circleci/test-suites.yml` with one suite per test suite. Each suite has a `discover` command that lists the test files, a `run` command that runs the files it gets and store test results to view tests results and insights
+  - In the job, replace the test command with `circleci testsuite run "<suite name>"`
+  - Don't set any suite `options`. Keep test impact analysis, dynamic test splitting, dynamic parallelism and auto-rerun off.
+  - Run `circleci testsuite doctor "<suite name>"` for each suite. Fix what it reports and run it again until all checks pass.
+    
+    5. Validate with `circleci config validate` and fix any errors.
+    
+    6. Commit the new config and test suites to the `circleci-project-setup` branch and push.
+    
+    ## Writing functions
+    
+    A function is a versioned step declared in a top-level `functions:` block and called like a built-in step. The version in this example is only an illustration.
+    
+    ```yaml
+  version: 2.1
+  functions:
+    setup-go: github.com/circleci-functions/setup-go@v0.7.0
+  jobs:
+    build:
+      docker:
+        - image: cimg/base:stable
+      steps:
+        - checkout
+        - setup-go:
+            with:
+              version-file: go.mod
+        - run: go test ./...
+  workflows:
+    main:
+      jobs:
+        - build
+    ```
+
+  - Pin each function to the exact `@vX.Y.Z` latest version `circleci function list` reports. Never invent a function, a version or a flag.
+  - The key in `functions:` is the step name you call. Pass flags under `with:`, using the flag names `circleci function get` shows. Values must be single strings, numbers or booleans, never lists or maps; quote versions (`"1.22"`).
+  - A function's `commands` are subcommands. Set `command:` under `with:` only when you need a non-default command.
+  - With the MCP server instead of the CLI, use the `circleci_function_list` and `circleci_function_get` tools.
+
+    ## Orbs
+
+  Use an orb only for something no function covers, such as notifications. Run `circleci orb list` (MCP: `circleci_orb_list`) to see certified orbs, and `circleci orb get <name>` for an orb's commands and latest version. Pin that version.
+
+    ## Validating
+
+  Run `circleci config validate .circleci/config.yml` (MCP: `circleci_config_validate`). Fix every error it reports and run it again until it passes; don't stop while it fails. When it passes, tell me which functions and orbs the config uses and anything I need to set up (env vars, services).
