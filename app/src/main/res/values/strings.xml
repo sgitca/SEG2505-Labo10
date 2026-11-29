@@ -4,8 +4,16 @@
     <!-- Strings used for fragments for navigation -->
     <string name="first_fragment_label">First Fragment</string>
     <string name="second_fragment_label">Second Fragment</string>
+    <string name="choice_fragment_label">Fenêtre de choix</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
+    <string name="goto_choice">Aller au choix</string>
+    <string name="make_your_choice">Veuillez sélectionner une option :</string>
+    <string name="choice_option_1">Option 1 (Développement Mobile)</string>
+    <string name="choice_option_2">Option 2 (Intelligence Artificielle)</string>
+    <string name="choice_option_3">Option 3 (Génie Logiciel)</string>
+    <string name="confirm_choice">Confirmer le choix</string>
+    <string name="choice_result_prefix">Vous avez choisi : </string>
 
     <string name="lorem_ipsum">
         Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam in scelerisque sem. Mauris
