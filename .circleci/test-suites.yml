@@ -1,7 +1,0 @@
-version: 2.1
-test-suites:
-  "Unit Tests":
-    discover:
-      command: find app/src/test/java -name "*Test.java"
-    run:
-      command: ./gradlew testDebugUnitTest
